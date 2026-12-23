@@ -6,8 +6,12 @@ import java.util.Collection;
 
 public interface UserStorage {
     void delete(Long id);
+
     void save(User user);
+
     User get(Long id);
+
     User update(User user);
+
     Collection<User> findAll();
 }
