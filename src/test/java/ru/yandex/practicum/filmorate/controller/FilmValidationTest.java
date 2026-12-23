@@ -1,8 +1,11 @@
 package ru.yandex.practicum.filmorate.controller;
 
 import org.junit.jupiter.api.Test;
-import ru.yandex.practicum.filmorate.exception.ConditionsNotMetException;
+import ru.yandex.practicum.filmorate.exception.ValidationException;
 import ru.yandex.practicum.filmorate.model.Film;
+import ru.yandex.practicum.filmorate.service.FilmService;
+import ru.yandex.practicum.filmorate.storage.InMemoryFilmStorage;
+import ru.yandex.practicum.filmorate.storage.InMemoryUserStorage;
 
 import java.time.LocalDate;
 
@@ -10,7 +13,8 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class FilmValidationTest {
-    private final FilmController controller = new FilmController();
+    private final FilmController controller = new FilmController(
+            new FilmService(new InMemoryFilmStorage(), new InMemoryUserStorage()));
 
     @Test
     void acceptsEarliestReleaseDateAndMaximumDescriptionLength() {
@@ -25,7 +29,7 @@ class FilmValidationTest {
         Film film = validFilm();
         film.setDescription("а".repeat(201));
 
-        assertThrows(ConditionsNotMetException.class, () -> controller.createFilm(film));
+        assertThrows(ValidationException.class, () -> controller.createFilm(film));
     }
 
     @Test
@@ -33,7 +37,7 @@ class FilmValidationTest {
         Film film = validFilm();
         film.setName(" ");
 
-        assertThrows(ConditionsNotMetException.class, () -> controller.createFilm(film));
+        assertThrows(ValidationException.class, () -> controller.createFilm(film));
     }
 
     @Test
@@ -41,7 +45,7 @@ class FilmValidationTest {
         Film film = validFilm();
         film.setReleaseDate(film.getReleaseDate().minusDays(1));
 
-        assertThrows(ConditionsNotMetException.class, () -> controller.createFilm(film));
+        assertThrows(ValidationException.class, () -> controller.createFilm(film));
     }
 
     @Test
@@ -49,7 +53,7 @@ class FilmValidationTest {
         Film film = validFilm();
         film.setReleaseDate(null);
 
-        assertThrows(ConditionsNotMetException.class, () -> controller.createFilm(film));
+        assertThrows(ValidationException.class, () -> controller.createFilm(film));
     }
 
     @Test
@@ -57,7 +61,7 @@ class FilmValidationTest {
         Film film = validFilm();
         film.setDuration(0.0);
 
-        assertThrows(ConditionsNotMetException.class, () -> controller.createFilm(film));
+        assertThrows(ValidationException.class, () -> controller.createFilm(film));
     }
 
     private Film validFilm() {
