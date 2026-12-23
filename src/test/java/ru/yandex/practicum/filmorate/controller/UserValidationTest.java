@@ -1,8 +1,10 @@
 package ru.yandex.practicum.filmorate.controller;
 
 import org.junit.jupiter.api.Test;
-import ru.yandex.practicum.filmorate.exception.ConditionsNotMetException;
+import ru.yandex.practicum.filmorate.exception.ValidationException;
 import ru.yandex.practicum.filmorate.model.User;
+import ru.yandex.practicum.filmorate.service.UserService;
+import ru.yandex.practicum.filmorate.storage.InMemoryUserStorage;
 
 import java.time.LocalDate;
 
@@ -10,14 +12,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class UserValidationTest {
-    private final UserController controller = new UserController();
+    private final UserController controller = new UserController(new UserService(new InMemoryUserStorage()));
 
     @Test
     void rejectsEmailWithoutAtSign() {
         User user = validUser();
         user.setEmail("viewer.example.com");
 
-        assertThrows(ConditionsNotMetException.class, () -> controller.createUser(user));
+        assertThrows(ValidationException.class, () -> controller.createUser(user));
     }
 
     @Test
@@ -25,7 +27,7 @@ class UserValidationTest {
         User user = validUser();
         user.setLogin("");
 
-        assertThrows(ConditionsNotMetException.class, () -> controller.createUser(user));
+        assertThrows(ValidationException.class, () -> controller.createUser(user));
     }
 
     @Test
@@ -33,7 +35,7 @@ class UserValidationTest {
         User user = validUser();
         user.setLogin("film fan");
 
-        assertThrows(ConditionsNotMetException.class, () -> controller.createUser(user));
+        assertThrows(ValidationException.class, () -> controller.createUser(user));
     }
 
     @Test
@@ -56,7 +58,7 @@ class UserValidationTest {
         User user = validUser();
         user.setBirthday(LocalDate.now().plusDays(1));
 
-        assertThrows(ConditionsNotMetException.class, () -> controller.createUser(user));
+        assertThrows(ValidationException.class, () -> controller.createUser(user));
     }
 
     private User validUser() {

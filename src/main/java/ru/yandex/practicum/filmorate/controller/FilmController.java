@@ -1,87 +1,64 @@
 package ru.yandex.practicum.filmorate.controller;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import ru.yandex.practicum.filmorate.exception.ConditionsNotMetException;
-import ru.yandex.practicum.filmorate.exception.NotFoundException;
 import ru.yandex.practicum.filmorate.model.Film;
+import ru.yandex.practicum.filmorate.service.FilmService;
 
-import java.time.LocalDate;
 import java.util.Collection;
-import java.util.HashMap;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/films")
 @Slf4j
+@RequiredArgsConstructor()
 public class FilmController {
-    private static final LocalDate EARLIEST_RELEASE_DATE = LocalDate.of(1895, 12, 28);
-    private static final int MAX_DESCRIPTION_LENGTH = 200;
-
-    private final Map<Long, Film> films = new HashMap<>();
+    private final FilmService filmService;
 
     @GetMapping
     Collection<Film> findAll() {
-        return films.values();
+        return filmService.getFilms();
     }
 
     @PostMapping
     Film createFilm(@RequestBody Film newFilm) {
-        checkFilm(newFilm);
-        newFilm.setId(getNextId());
-        films.put(newFilm.getId(), newFilm);
+        filmService.createFilm(newFilm);
         log.info("Добавлен фильм с id={}", newFilm.getId());
         return newFilm;
     }
 
     @PutMapping
     Film update(@RequestBody Film newFilm) {
-        if (newFilm.getId() == null) {
-            throw validationError("Id должен быть указан");
-        }
-        if (!films.containsKey(newFilm.getId())) {
-            log.warn("Фильм с id = {} не найден", newFilm.getId());
-            throw new NotFoundException("Фильм с id = " + newFilm.getId() + " не найден");
-        }
-        checkFilm(newFilm);
-        films.put(newFilm.getId(), newFilm);
+        filmService.updateFilm(newFilm);
         log.info("Обновлён фильм с id={}", newFilm.getId());
         return newFilm;
     }
 
-    private void checkFilm(Film newFilm) {
-        if (newFilm.getName() == null || newFilm.getName().isBlank()) {
-            throw validationError("Название не может быть пустым");
-        }
-        String description = newFilm.getDescription();
-        if (description != null && description.length() > MAX_DESCRIPTION_LENGTH) {
-            throw validationError("Длина описания больше 200 символов");
-        }
-        if (newFilm.getReleaseDate() == null || newFilm.getReleaseDate().isBefore(EARLIEST_RELEASE_DATE)) {
-            throw validationError("Фильм не может быть раньше рождения кино");
-        }
-        Double duration = newFilm.getDuration();
-        if (duration == null || duration <= 0 || !Double.isFinite(duration)) {
-            throw validationError("Продолжительность фильма должна быть больше 0");
-        }
+    @GetMapping("/{id}")
+    Film findById(@PathVariable Long id) {
+        return filmService.getFilm(id);
     }
 
-    private ConditionsNotMetException validationError(String message) {
-        log.warn(message);
-        return new ConditionsNotMetException(message);
+    @PutMapping("/{id}/like/{userId}")
+    void addLike(@PathVariable Long id, @PathVariable Long userId) {
+        filmService.addLike(id, userId);
     }
 
-    private long getNextId() {
-        long currentMaxId = films.keySet()
-                .stream()
-                .mapToLong(id -> id)
-                .max()
-                .orElse(0);
-        return ++currentMaxId;
+    @DeleteMapping("/{id}/like/{userId}")
+    void removeLike(@PathVariable Long id, @PathVariable Long userId) {
+        filmService.removeLike(id, userId);
+    }
+
+    @GetMapping("/popular")
+    Collection<Film> findPopularFilms(@RequestParam(defaultValue = "10") int count) {
+        return filmService.getPopular(count);
     }
 }
